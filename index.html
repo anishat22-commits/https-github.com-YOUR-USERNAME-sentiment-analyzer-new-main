@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Sentiment Analyzer</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #101827, #243b65);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    margin: 0;
+}
+
+.container {
+    background: white;
+    color: #243b65;
+    width: 100%;
+    max-width: 550px;
+    padding: 30px;
+    border-radius: 18px;
+    text-align: center;
+    box-shadow: 0 10px 35px #0005;
+}
+
+h1 {
+    font-size: 27px;
+}
+
+p {
+    color: #64748b;
+}
+
+textarea {
+    width: 95%;
+    height: 130px;
+    padding: 12px;
+    border: 2px solid #dce3ed;
+    border-radius: 10px;
+    font-size: 16px;
+    resize: vertical;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 15px;
+    border: none;
+    border-radius: 9px;
+    background: #477fe0;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #315fba;
+}
+
+#result {
+    display: none;
+    margin-top: 20px;
+    padding: 20px;
+    border-radius: 12px;
+}
+
+.positive {
+    display: block !important;
+    background: #dcfce7;
+    color: #166534;
+}
+
+.negative {
+    display: block !important;
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.neutral {
+    display: block !important;
+    background: #e0e7ff;
+    color: #3730a3;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🧠 AI Sentiment Analyzer</h1>
+
+<p>Discover the emotions behind your words!</p>
+
+<textarea id="sentence"
+placeholder="Enter your sentence here..."></textarea>
+
+<button onclick="analyze()">Analyse Sentiment ✨</button>
+
+<button onclick="clearText()"
+style="background:#64748b">
+Clear
+</button>
+
+<div id="result">
+<h2 id="emoji"></h2>
+<h2 id="sentiment"></h2>
+<p id="description"></p>
+</div>
+
+</div>
+
+<script>
+
+const positiveWords = [
+"happy", "love", "excellent", "amazing",
+"wonderful", "great", "good", "fantastic",
+"awesome", "beautiful", "best", "joy",
+"glad", "excited", "satisfied", "perfect",
+"pleased", "cheerful", "grateful", "enjoy"
+];
+
+const negativeWords = [
+"sad", "unhappy", "hate", "terrible",
+"bad", "awful", "horrible", "angry",
+"disappointed", "lonely", "depressed",
+"miserable", "upset", "crying", "frustrated",
+"worried", "fear", "scared", "stress",
+"boring", "painful", "worst"
+];
+
+const negations = [
+"not", "never", "no", "cannot", "can't",
+"isn't", "wasn't", "don't", "doesn't", "didn't"
+];
+
+function analyze() {
+
+    let sentence = document
+        .getElementById("sentence")
+        .value.toLowerCase().trim();
+
+    if (!sentence) {
+        alert("Please enter a sentence!");
+        return;
+    }
+
+    let words = sentence.match(/[a-z']+/g) || [];
+
+    let positive = 0;
+    let negative = 0;
+
+    for (let i = 0; i < words.length; i++) {
+
+        let negated = false;
+
+        for (let j = Math.max(0, i - 2); j <= i; j++) {
+            if (negations.includes(words[j])) {
+                negated = true;
+            }
+        }
+
+        if (positiveWords.includes(words[i])) {
+            if (negated) negative++;
+            else positive++;
+        }
+
+        if (negativeWords.includes(words[i])) {
+            if (negated) positive++;
+            else negative++;
+        }
+    }
+
+    let result = document.getElementById("result");
+    let emoji = document.getElementById("emoji");
+    let sentiment = document.getElementById("sentiment");
+    let description = document.getElementById("description");
+
+    result.className = "";
+
+    if (positive === negative) {
+
+        result.classList.add("neutral");
+        emoji.innerHTML = "😐";
+        sentiment.innerHTML = "NEUTRAL";
+        description.innerHTML =
+            "No clear positive or negative emotion detected.";
+
+    } else if (positive > negative) {
+
+        result.classList.add("positive");
+        emoji.innerHTML = "😊";
+        sentiment.innerHTML = "POSITIVE";
+        description.innerHTML =
+            "Your sentence expresses positive emotions!";
+
+    } else {
+
+        result.classList.add("negative");
+        emoji.innerHTML = "😞";
+        sentiment.innerHTML = "NEGATIVE";
+        description.innerHTML =
+            "Your sentence expresses negative emotions.";
+
+    }
+
+}
+
+function clearText() {
+    document.getElementById("sentence").value = "";
+    document.getElementById("result").style.display = "none";
+}
+
+</script>
+
+</body>
+</html>
