@@ -1,0 +1,304 @@
+
+from flask import Flask, request, render_template_string
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score
+import pandas as pd
+
+app = Flask(__name__)
+
+# -------------------------------
+# 1. TRAINING DATASET
+# -------------------------------
+
+data = {
+    "text": [
+        "I am very happy today",
+        "I love this beautiful day",
+        "This is an amazing experience",
+        "I feel wonderful and excited",
+        "The movie was excellent",
+        "I am satisfied with the result",
+        "This product is fantastic",
+        "I am grateful for everything",
+        "Today was a great day",
+        "I really enjoyed the party",
+        "The food was delicious",
+        "Everything is perfect",
+        "I am very sad today",
+        "I hate this experience",
+        "This is a terrible day",
+        "I feel disappointed",
+        "The movie was horrible",
+        "I am unhappy with the result",
+        "This product is awful",
+        "I feel lonely and miserable",
+        "Today was a bad day",
+        "I am angry and frustrated",
+        "The food was disgusting",
+        "Everything went wrong",
+        "The sky is blue",
+        "Today is Monday",
+        "The book is on the table",
+        "I went to school today",
+        "The train arrived at the station",
+        "There are five students",
+        "The meeting starts at ten",
+        "I bought a new notebook",
+        "The computer is on the desk",
+        "The class begins in the morning",
+        "My house has three rooms"
+    ],
+
+    "sentiment": [
+        "Positive", "Positive", "Positive", "Positive",
+        "Positive", "Positive", "Positive", "Positive",
+        "Positive", "Positive", "Positive", "Positive",
+
+        "Negative", "Negative", "Negative", "Negative",
+        "Negative", "Negative", "Negative", "Negative",
+        "Negative", "Negative", "Negative", "Negative",
+
+        "Neutral", "Neutral", "Neutral", "Neutral",
+        "Neutral", "Neutral", "Neutral", "Neutral",
+        "Neutral", "Neutral", "Neutral"
+    ]
+}
+
+df = pd.DataFrame(data)
+
+# -------------------------------
+# 2. MACHINE LEARNING MODEL
+# -------------------------------
+
+X = df["text"]
+y = df["sentiment"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+
+model = Pipeline([
+    ("tfidf", TfidfVectorizer(
+        lowercase=True,
+        ngram_range=(1, 2)
+    )),
+
+    ("classifier", LogisticRegression(
+        max_iter=1000
+    ))
+])
+
+model.fit(X_train, y_train)
+
+predictions = model.predict(X_test)
+
+accuracy = accuracy_score(y_test, predictions)
+
+print("Model Training Completed!")
+print("Model Accuracy:", round(accuracy * 100, 2), "%")
+
+# -------------------------------
+# 3. HTML USER INTERFACE
+# -------------------------------
+
+HTML = """
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Sentiment Analyzer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+
+<body style="
+    font-family: Arial;
+    background: linear-gradient(135deg,#101827,#243b65);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin:0;
+    padding:20px;
+    box-sizing:border-box;
+">
+
+<div style="
+    background:white;
+    color:#243b65;
+    width:100%;
+    max-width:550px;
+    padding:30px;
+    border-radius:18px;
+    text-align:center;
+    box-shadow:0 10px 35px #0005;
+    box-sizing:border-box;
+">
+
+    <h1>🧠 AI Sentiment Analyzer</h1>
+
+    <p>Discover the emotions behind your words!</p>
+
+    <form method="POST">
+
+        <textarea
+            name="sentence"
+            placeholder="Enter your sentence here..."
+            required
+            style="
+                width:95%;
+                height:130px;
+                padding:12px;
+                border:2px solid #dce3ed;
+                border-radius:10px;
+                font-size:16px;
+                box-sizing:border-box;
+            "
+        >{{ sentence }}</textarea>
+
+        <br><br>
+
+        <button type="submit"
+            style="
+                width:100%;
+                padding:14px;
+                border:none;
+                border-radius:9px;
+                background:#477fe0;
+                color:white;
+                font-size:16px;
+                font-weight:bold;
+                cursor:pointer;
+            ">
+            Analyse Sentiment ✨
+        </button>
+
+    </form>
+
+    <form method="GET">
+        <button type="submit"
+            style="
+                width:100%;
+                padding:14px;
+                margin-top:12px;
+                border:none;
+                border-radius:9px;
+                background:#64748b;
+                color:white;
+                font-size:16px;
+                cursor:pointer;
+            ">
+            Clear
+        </button>
+    </form>
+
+    {% if sentiment %}
+
+    <div style="
+        margin-top:20px;
+        padding:20px;
+        border-radius:12px;
+        background:{{ color }};
+        color:{{ text_color }};
+    ">
+
+        <h1>{{ emoji }}</h1>
+
+        <h2>{{ sentiment }}</h2>
+
+        <p>{{ description }}</p>
+
+        <p>
+            Prediction Confidence:
+            <b>{{ confidence }}%</b>
+        </p>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+</body>
+</html>
+"""
+
+# -------------------------------
+# 4. SENTIMENT ANALYSIS
+# -------------------------------
+
+@app.route("/", methods=["GET", "POST"])
+def home():
+
+    sentence = ""
+    sentiment = None
+    emoji = ""
+    description = ""
+    color = ""
+    text_color = ""
+    confidence = 0
+
+    if request.method == "POST":
+
+        sentence = request.form.get(
+            "sentence", ""
+        ).strip()
+
+        if sentence:
+
+            # Predict sentiment
+            sentiment = model.predict([sentence])[0]
+
+            # Calculate prediction confidence
+            probabilities = model.predict_proba(
+                [sentence]
+            )[0]
+
+            confidence = round(
+                max(probabilities) * 100, 2
+            )
+
+            if sentiment == "Positive":
+
+                emoji = "😊"
+                description = "Your sentence expresses positive emotions!"
+                color = "#dcfce7"
+                text_color = "#166534"
+
+            elif sentiment == "Negative":
+
+                emoji = "😞"
+                description = "Your sentence expresses negative emotions."
+                color = "#fee2e2"
+                text_color = "#991b1b"
+
+            else:
+
+                emoji = "😐"
+                description = "Your sentence appears neutral."
+                color = "#e0e7ff"
+                text_color = "#3730a3"
+
+    return render_template_string(
+        HTML,
+        sentence=sentence,
+        sentiment=sentiment,
+        emoji=emoji,
+        description=description,
+        color=color,
+        text_color=text_color,
+        confidence=confidence
+    )
+
+
+# -------------------------------
+# 5. RUN APPLICATION
+# -------------------------------
+
+if __name__ == "__main__":
+    app.run(debug=False)
